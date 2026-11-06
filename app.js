@@ -7,6 +7,7 @@ const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
 const authRoutes = require('./route/authRoutes');
+const categoryRoutes = require('./route/categoryRoutes');
 
 // Initialize Express application
 const app = express();
@@ -33,6 +34,9 @@ app.get('/', (req, res) => {
 
 // Authentication routes
 app.use('/api/auth', authRoutes);
+
+// Category routes
+app.use('/api/categories', categoryRoutes);
 
 // Handle unknown routes
 app.use(notFound);
