@@ -6,6 +6,8 @@ const logger = require('./middleware/logger');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
+const authRoutes = require('./route/authRoutes');
+
 // Initialize Express application
 const app = express();
 
@@ -28,6 +30,9 @@ app.get('/', (req, res) => {
         version: '1.0.0'
     });
 });
+
+// Authentication routes
+app.use('/api/auth', authRoutes);
 
 // Handle unknown routes
 app.use(notFound);
