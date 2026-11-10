@@ -1,3 +1,4 @@
+
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -8,8 +9,8 @@ const errorHandler = require('./middleware/errorHandler');
 
 const authRoutes = require('./route/authRoutes');
 const categoryRoutes = require('./route/categoryRoutes');
+const itemRoutes = require('./route/itemRoutes');
 
-// Initialize Express application
 const app = express();
 
 // Security middleware
@@ -32,16 +33,15 @@ app.get('/', (req, res) => {
     });
 });
 
-// Authentication routes
+// API Routes
 app.use('/api/auth', authRoutes);
-
-// Category routes
 app.use('/api/categories', categoryRoutes);
+app.use('/api/items', itemRoutes);
 
 // Handle unknown routes
 app.use(notFound);
 
-// Global error handler (must be last)
+// Global error handler
 app.use(errorHandler);
 
 module.exports = app;

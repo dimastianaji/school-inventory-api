@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../model/User');
 const AppError = require('../util/AppError');
 const catchAsync = require('../util/catchAsync');
+const createActivityLog = require('../service/activityLogService');
 
 const signToken = (id) => {
     return jwt.sign(
@@ -35,6 +36,16 @@ exports.register = catchAsync(async (req, res, next) => {
         role: 'user'
     });
 
+    // Catat aktivitas registrasi
+    await createActivityLog({
+        user: user._id,
+        action: 'register',
+        resource: 'User',
+        resource_id: user._id,
+        description: `User ${user.name} berhasil melakukan registrasi`,
+        ip_address: req.ip
+    });
+
     // Buat JWT
     const token = signToken(user._id);
 
@@ -65,8 +76,20 @@ exports.login = catchAsync(async (req, res, next) => {
 
     // Periksa email dan password
     if (!user || !(await user.comparePassword(password))) {
-        return next(new AppError('Email atau password salah', 401));
+        return next(
+            new AppError('Email atau password salah', 401)
+        );
     }
+
+    // Catat aktivitas login
+    await createActivityLog({
+        user: user._id,
+        action: 'login',
+        resource: 'User',
+        resource_id: user._id,
+        description: `User ${user.name} berhasil melakukan login`,
+        ip_address: req.ip
+    });
 
     // Generate JWT
     const token = signToken(user._id);

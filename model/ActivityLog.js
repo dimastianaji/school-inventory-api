@@ -85,7 +85,8 @@ activityLogSchema.index({ action: 1, created_at: -1 });
 
 const ActivityLog = mongoose.model(
     'ActivityLog',
-    activityLogSchema
+    activityLogSchema,
+    'activity_logs'
 );
 
 module.exports = ActivityLog;
