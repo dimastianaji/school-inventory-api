@@ -78,3 +78,190 @@ exports.createLoan = async (loanData) => {
 
     return loan;
 };
+
+// Get All Loans (Admin)
+exports.getAllLoans = async () => {
+    const loans = await Loan.find({
+        archived: false
+    })
+        .populate('user', 'name email')
+        .populate('item', 'name quantity condition location')
+        .sort({ created_at: -1 });
+
+    return loans;
+};
+
+// Get Loan By ID (Admin)
+exports.getLoanById = async (loanId) => {
+    // Validate Loan ID
+    if (!loanId || !loanId.match(/^[0-9a-fA-F]{24}$/)) {
+        throw new AppError('ID peminjaman tidak valid', 400);
+    }
+
+    const loan = await Loan.findOne({
+        _id: loanId,
+        archived: false
+    })
+        .populate('user', 'name email')
+        .populate('item', 'name quantity condition location');
+
+    if (!loan) {
+        throw new AppError('Data peminjaman tidak ditemukan', 404);
+    }
+
+    return loan;
+};
+
+// Approve Loan (Admin)
+exports.approveLoan = async (loanId, adminId) => {
+    if (!loanId || !loanId.match(/^[0-9a-fA-F]{24}$/)) {
+        throw new AppError('ID peminjaman tidak valid', 400);
+    }
+
+    // Pastikan pengajuan tersedia dan masih pending
+    const loan = await Loan.findOneAndUpdate(
+        {
+            _id: loanId,
+            archived: false,
+            status: 'pending'
+        },
+        {
+            $set: {
+                status: 'approved',
+                approved_by: adminId,
+                approved_at: new Date(),
+                updated_by: adminId
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+
+    if (!loan) {
+        const existingLoan = await Loan.findOne({
+            _id: loanId,
+            archived: false
+        });
+
+        if (!existingLoan) {
+            throw new AppError('Data peminjaman tidak ditemukan', 404);
+        }
+
+        throw new AppError(
+            `Pengajuan tidak dapat diproses karena status saat ini ${existingLoan.status}`,
+            400
+        );
+    }
+
+    try {
+        // Periksa dan kurangi stok secara atomik
+        const item = await Item.findOneAndUpdate(
+            {
+                _id: loan.item,
+                archived: false,
+                quantity: { $gte: loan.quantity }
+            },
+            {
+                $inc: {
+                    quantity: -loan.quantity
+                },
+                $set: {
+                    updated_by: adminId
+                }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!item) {
+            const existingItem = await Item.findOne({
+                _id: loan.item,
+                archived: false
+            });
+
+            if (!existingItem) {
+                throw new AppError(
+                    'Barang tidak ditemukan atau sudah diarsipkan',
+                    404
+                );
+            }
+
+            if (existingItem.quantity <= 0) {
+                throw new AppError('Stok barang sedang habis', 400);
+            }
+
+            throw new AppError(
+                `Stok tidak mencukupi. Stok tersedia: ${existingItem.quantity}`,
+                400
+            );
+        }
+
+        return loan;
+
+    } catch (error) {
+        // Kembalikan status pengajuan jika pengurangan stok gagal
+        await Loan.updateOne(
+            {
+                _id: loan._id,
+                status: 'approved'
+            },
+            {
+                $set: {
+                    status: 'pending',
+                    approved_by: null,
+                    approved_at: null,
+                    updated_by: adminId
+                }
+            }
+        );
+
+        throw error;
+    }
+};
+
+// Reject Loan (Admin)
+exports.rejectLoan = async (loanId, adminId) => {
+    if (!loanId || !loanId.match(/^[0-9a-fA-F]{24}$/)) {
+        throw new AppError('ID peminjaman tidak valid', 400);
+    }
+
+    const loan = await Loan.findOneAndUpdate(
+        {
+            _id: loanId,
+            archived: false,
+            status: 'pending'
+        },
+        {
+            $set: {
+                status: 'rejected',
+                updated_by: adminId
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+
+    if (!loan) {
+        const existingLoan = await Loan.findOne({
+            _id: loanId,
+            archived: false
+        });
+
+        if (!existingLoan) {
+            throw new AppError('Data peminjaman tidak ditemukan', 404);
+        }
+
+        throw new AppError(
+            `Pengajuan tidak dapat diproses karena status saat ini ${existingLoan.status}`,
+            400
+        );
+    }
+
+    return loan;
+};

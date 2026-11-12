@@ -42,3 +42,78 @@ exports.createLoan = catchAsync(async (req, res, next) => {
         }
     });
 });
+
+// Get All Loans (Admin)
+exports.getAllLoans = catchAsync(async (req, res, next) => {
+    const loans = await loanService.getAllLoans();
+
+    res.status(200).json({
+        status: 'success',
+        results: loans.length,
+        data: {
+            loans
+        }
+    });
+});
+
+// Get Loan By ID (Admin)
+exports.getLoanById = catchAsync(async (req, res, next) => {
+    const loan = await loanService.getLoanById(req.params.id);
+
+    res.status(200).json({
+        status: 'success',
+        data: {
+            loan
+        }
+    });
+});
+
+// Approve Loan (Admin)
+exports.approveLoan = catchAsync(async (req, res, next) => {
+    const loan = await loanService.approveLoan(
+        req.params.id,
+        req.user._id
+    );
+
+    await createActivityLog({
+        user: req.user._id,
+        action: 'update',
+        resource: 'Loan',
+        resource_id: loan._id,
+        description: `Admin menyetujui peminjaman ${loan.item_name} sebanyak ${loan.quantity} unit`,
+        ip_address: req.ip
+    });
+
+    res.status(200).json({
+        status: 'success',
+        message: 'Pengajuan peminjaman berhasil disetujui',
+        data: {
+            loan
+        }
+    });
+});
+
+// Reject Loan (Admin)
+exports.rejectLoan = catchAsync(async (req, res, next) => {
+    const loan = await loanService.rejectLoan(
+        req.params.id,
+        req.user._id
+    );
+
+    await createActivityLog({
+        user: req.user._id,
+        action: 'update',
+        resource: 'Loan',
+        resource_id: loan._id,
+        description: `Admin menolak pengajuan peminjaman ${loan.item_name} sebanyak ${loan.quantity} unit`,
+        ip_address: req.ip
+    });
+
+    res.status(200).json({
+        status: 'success',
+        message: 'Pengajuan peminjaman berhasil ditolak',
+        data: {
+            loan
+        }
+    });
+});
