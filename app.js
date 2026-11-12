@@ -1,4 +1,3 @@
-
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -10,6 +9,7 @@ const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./route/authRoutes');
 const categoryRoutes = require('./route/categoryRoutes');
 const itemRoutes = require('./route/itemRoutes');
+const loanRoutes = require('./route/loanRoutes');
 
 const app = express();
 
@@ -37,6 +37,7 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/items', itemRoutes);
+app.use('/api/loans', loanRoutes);
 
 // Handle unknown routes
 app.use(notFound);
