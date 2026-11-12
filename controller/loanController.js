@@ -68,6 +68,34 @@ exports.getLoanById = catchAsync(async (req, res, next) => {
     });
 });
 
+// Get My Loans (User)
+exports.getMyLoans = catchAsync(async (req, res, next) => {
+    const loans = await loanService.getMyLoans(req.user._id);
+
+    res.status(200).json({
+        status: 'success',
+        results: loans.length,
+        data: {
+            loans
+        }
+    });
+});
+
+// Get My Loan By ID (User)
+exports.getMyLoanById = catchAsync(async (req, res, next) => {
+    const loan = await loanService.getMyLoanById(
+        req.params.id,
+        req.user._id
+    );
+
+    res.status(200).json({
+        status: 'success',
+        data: {
+            loan
+        }
+    });
+});
+
 // Approve Loan (Admin)
 exports.approveLoan = catchAsync(async (req, res, next) => {
     const loan = await loanService.approveLoan(

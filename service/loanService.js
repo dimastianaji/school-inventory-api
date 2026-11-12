@@ -112,6 +112,42 @@ exports.getLoanById = async (loanId) => {
     return loan;
 };
 
+// Get My Loans (User)
+exports.getMyLoans = async (userId) => {
+    const loans = await Loan.find({
+        user: userId,
+        archived: false
+    })
+        .populate('user', 'name email')
+        .populate('item', 'name quantity condition location')
+        .sort({ created_at: -1 });
+
+    return loans;
+};
+
+// Get My Loan By ID (User)
+exports.getMyLoanById = async (loanId, userId) => {
+    // Validate Loan ID
+    if (!loanId || !loanId.match(/^[0-9a-fA-F]{24}$/)) {
+        throw new AppError('ID peminjaman tidak valid', 400);
+    }
+
+    // Find loan belonging to the authenticated user
+    const loan = await Loan.findOne({
+        _id: loanId,
+        user: userId,
+        archived: false
+    })
+        .populate('user', 'name email')
+        .populate('item', 'name quantity condition location');
+
+    if (!loan) {
+        throw new AppError('Data peminjaman tidak ditemukan', 404);
+    }
+
+    return loan;
+};
+
 // Approve Loan (Admin)
 exports.approveLoan = async (loanId, adminId) => {
     if (!loanId || !loanId.match(/^[0-9a-fA-F]{24}$/)) {

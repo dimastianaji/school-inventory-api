@@ -12,6 +12,20 @@ router.post(
     loanController.createLoan
 );
 
+// My Loan Routes (User)
+router.get(
+    '/my',
+    protect,
+    loanController.getMyLoans
+);
+
+router.get(
+    '/my/:id',
+    protect,
+    loanController.getMyLoanById
+);
+
+
 // Admin Routes
 router.get(
     '/',
