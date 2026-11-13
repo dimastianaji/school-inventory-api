@@ -217,3 +217,57 @@ exports.rejectLoanReturn = catchAsync(async (req, res, next) => {
         data: { loan }
     });
 });
+
+
+ // Get My Returns (User)
+exports.getMyReturns = catchAsync(async (req, res, next) => {
+    const loans = await loanService.getMyReturns(req.user._id);
+
+    res.status(200).json({
+        status: 'success',
+        results: loans.length,
+        data: {
+            returns: loans
+        }
+    });
+});
+
+// Get My Return By ID (User)
+exports.getMyReturnById = catchAsync(async (req, res, next) => {
+    const loan = await loanService.getMyReturnById(
+        req.params.id,
+        req.user._id
+    );
+
+    res.status(200).json({
+        status: 'success',
+        data: {
+            return: loan
+        }
+    });
+});
+
+// Get All Returns (Admin)
+exports.getAllReturns = catchAsync(async (req, res, next) => {
+    const loans = await loanService.getAllReturns();
+
+    res.status(200).json({
+        status: 'success',
+        results: loans.length,
+        data: {
+            returns: loans
+        }
+    });
+});
+
+// Get Return By ID (Admin)
+exports.getReturnById = catchAsync(async (req, res, next) => {
+    const loan = await loanService.getReturnById(req.params.id);
+
+    res.status(200).json({
+        status: 'success',
+        data: {
+            return: loan
+        }
+    });
+});

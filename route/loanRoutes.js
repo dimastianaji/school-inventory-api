@@ -19,6 +19,20 @@ router.get(
     loanController.getMyLoans
 );
 
+
+ // User Return Management
+router.get(
+    '/my/returns',
+    protect,
+    loanController.getMyReturns
+);
+
+router.get(
+    '/my/returns/:id',
+    protect,
+    loanController.getMyReturnById
+);
+
 router.get(
     '/my/:id',
     protect,
@@ -33,6 +47,23 @@ router.get(
     restrictTo('admin'),
     loanController.getAllLoans
 );
+
+
+ // Admin Return Management
+router.get(
+    '/returns',
+    protect,
+    restrictTo('admin'),
+    loanController.getAllReturns
+);
+
+router.get(
+    '/returns/:id',
+    protect,
+    restrictTo('admin'),
+    loanController.getReturnById
+);
+
 
 router.get(
     '/:id',

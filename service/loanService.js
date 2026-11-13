@@ -473,3 +473,82 @@ exports.rejectLoanReturn = async (loanId, adminId, reason = '') => {
 
     return loan;
 };
+
+
+ // Get My Returns (User)
+exports.getMyReturns = async (userId) => {
+    const loans = await Loan.find({
+        user: userId,
+        archived: false,
+        return_status: {
+            $in: ['pending', 'approved', 'rejected']
+        }
+    })
+        .populate('user', 'name email')
+        .populate('item', 'name quantity condition location')
+        .sort({ return_requested_at: -1 });
+
+    return loans;
+};
+
+// Get My Return By ID (User)
+exports.getMyReturnById = async (loanId, userId) => {
+    if (!loanId || !loanId.match(/^[0-9a-fA-F]{24}$/)) {
+        throw new AppError('ID pengembalian tidak valid', 400);
+    }
+
+    const loan = await Loan.findOne({
+        _id: loanId,
+        user: userId,
+        archived: false,
+        return_status: {
+            $in: ['pending', 'approved', 'rejected']
+        }
+    })
+        .populate('user', 'name email')
+        .populate('item', 'name quantity condition location');
+
+    if (!loan) {
+        throw new AppError('Data pengembalian tidak ditemukan', 404);
+    }
+
+    return loan;
+};
+
+// Get All Returns (Admin)
+exports.getAllReturns = async () => {
+    const loans = await Loan.find({
+        archived: false,
+        return_status: {
+            $in: ['pending', 'approved', 'rejected']
+        }
+    })
+        .populate('user', 'name email')
+        .populate('item', 'name quantity condition location')
+        .sort({ return_requested_at: -1 });
+
+    return loans;
+};
+
+// Get Return By ID (Admin)
+exports.getReturnById = async (loanId) => {
+    if (!loanId || !loanId.match(/^[0-9a-fA-F]{24}$/)) {
+        throw new AppError('ID pengembalian tidak valid', 400);
+    }
+
+    const loan = await Loan.findOne({
+        _id: loanId,
+        archived: false,
+        return_status: {
+            $in: ['pending', 'approved', 'rejected']
+        }
+    })
+        .populate('user', 'name email')
+        .populate('item', 'name quantity condition location');
+
+    if (!loan) {
+        throw new AppError('Data pengembalian tidak ditemukan', 404);
+    }
+
+    return loan;
+};
