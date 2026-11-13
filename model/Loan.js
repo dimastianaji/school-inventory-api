@@ -72,6 +72,40 @@ const loanSchema = new mongoose.Schema(
             default: null
         },
 
+        // Return Information
+        return_status: {
+            type: String,
+            enum: [
+                'not_requested',
+                'pending',
+                'approved',
+                'rejected'
+            ],
+            default: 'not_requested'
+        },
+
+        return_requested_at: {
+            type: Date,
+            default: null
+        },
+
+        return_verified_by: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            default: null
+        },
+
+        return_verified_at: {
+            type: Date,
+            default: null
+        },
+
+        return_notes: {
+            type: String,
+            trim: true,
+            default: ''
+        },
+
         // Audit fields
         created_by: {
             type: mongoose.Schema.Types.ObjectId,

@@ -55,4 +55,22 @@ router.patch(
     loanController.rejectLoan
 );
 
+ // User Routes
+router.patch('/my/:id/return', protect, loanController.requestLoanReturn);
+
+// Admin Return Routes
+router.patch(
+    '/:id/return/approve',
+    protect,
+    restrictTo('admin'),
+    loanController.approveLoanReturn
+);
+
+router.patch(
+    '/:id/return/reject',
+    protect,
+    restrictTo('admin'),
+    loanController.rejectLoanReturn
+);
+
 module.exports = router;

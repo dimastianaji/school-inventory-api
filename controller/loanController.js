@@ -145,3 +145,75 @@ exports.rejectLoan = catchAsync(async (req, res, next) => {
         }
     });
 });
+
+
+ // Request Loan Return (User)
+exports.requestLoanReturn = catchAsync(async (req, res, next) => {
+    const loan = await loanService.requestLoanReturn(
+        req.params.id,
+        req.user._id,
+        req.body.notes || ''
+    );
+
+    await createActivityLog({
+        user: req.user._id,
+        action: 'update',
+        resource: 'Loan',
+        resource_id: loan._id,
+        description: `User mengajukan pengembalian ${loan.item_name} sebanyak ${loan.quantity} unit`,
+        ip_address: req.ip
+    });
+
+    res.status(200).json({
+        status: 'success',
+        message: 'Pengajuan pengembalian berhasil dibuat',
+        data: { loan }
+    });
+});
+
+// Approve Loan Return (Admin)
+exports.approveLoanReturn = catchAsync(async (req, res, next) => {
+    const result = await loanService.approveLoanReturn(
+        req.params.id,
+        req.user._id
+    );
+
+    await createActivityLog({
+        user: req.user._id,
+        action: 'update',
+        resource: 'Loan',
+        resource_id: result.loan._id,
+        description: `Admin menyetujui pengembalian ${result.loan.item_name} sebanyak ${result.loan.quantity} unit`,
+        ip_address: req.ip
+    });
+
+    res.status(200).json({
+        status: 'success',
+        message: 'Pengembalian berhasil disetujui dan stok barang telah dikembalikan',
+        data: result
+    });
+});
+
+// Reject Loan Return (Admin)
+exports.rejectLoanReturn = catchAsync(async (req, res, next) => {
+    const loan = await loanService.rejectLoanReturn(
+        req.params.id,
+        req.user._id,
+        req.body.reason || ''
+    );
+
+    await createActivityLog({
+        user: req.user._id,
+        action: 'update',
+        resource: 'Loan',
+        resource_id: loan._id,
+        description: `Admin menolak pengembalian ${loan.item_name} sebanyak ${loan.quantity} unit`,
+        ip_address: req.ip
+    });
+
+    res.status(200).json({
+        status: 'success',
+        message: 'Pengajuan pengembalian berhasil ditolak',
+        data: { loan }
+    });
+});

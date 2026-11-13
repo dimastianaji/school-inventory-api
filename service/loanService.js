@@ -301,3 +301,175 @@ exports.rejectLoan = async (loanId, adminId) => {
 
     return loan;
 };
+
+
+ // Request Loan Return (User)
+exports.requestLoanReturn = async (loanId, userId, returnNotes = '') => {
+    if (!loanId || !loanId.match(/^[0-9a-fA-F]{24}$/)) {
+        throw new AppError('ID peminjaman tidak valid', 400);
+    }
+
+    const loan = await Loan.findOneAndUpdate(
+        {
+            _id: loanId,
+            user: userId,
+            archived: false,
+            status: { $in: ['approved', 'borrowed'] },
+            $or: [
+                { return_status: 'not_requested' },
+                { return_status: 'rejected' },
+                { return_status: null },
+                { return_status: { $exists: false } }
+            ]
+        },
+        {
+            $set: {
+                return_status: 'pending',
+                return_requested_at: new Date(),
+                return_notes: returnNotes,
+                updated_by: userId
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+
+    if (!loan) {
+        throw new AppError(
+            'Peminjaman tidak ditemukan atau tidak dapat diajukan untuk pengembalian',
+            400
+        );
+    }
+
+    return loan;
+};
+
+// Approve Loan Return (Admin)
+exports.approveLoanReturn = async (loanId, adminId) => {
+    if (!loanId || !loanId.match(/^[0-9a-fA-F]{24}$/)) {
+        throw new AppError('ID peminjaman tidak valid', 400);
+    }
+
+    const loan = await Loan.findOneAndUpdate(
+        {
+            _id: loanId,
+            archived: false,
+            status: { $in: ['approved', 'borrowed'] },
+            return_status: 'pending'
+        },
+        {
+            $set: {
+                status: 'returned',
+                return_status: 'approved',
+                return_verified_by: adminId,
+                return_verified_at: new Date(),
+                updated_by: adminId
+            }
+        },
+        {
+            new: false,
+            runValidators: true
+        }
+    );
+
+    if (!loan) {
+        throw new AppError(
+            'Pengajuan pengembalian tidak ditemukan atau sudah diproses',
+            400
+        );
+    }
+
+    try {
+        const item = await Item.findOneAndUpdate(
+            {
+                _id: loan.item,
+                archived: false
+            },
+            {
+                $inc: { quantity: loan.quantity },
+                $set: { updated_by: adminId }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!item) {
+            throw new AppError(
+                'Barang tidak ditemukan atau sudah diarsipkan',
+                404
+            );
+        }
+
+        const updatedLoan = await Loan.findById(loan._id)
+            .populate('user', 'name email')
+            .populate('item', 'name quantity condition location');
+
+        return {
+            loan: updatedLoan,
+            item
+        };
+    } catch (error) {
+        // Rollback status jika pengembalian stok gagal.
+        await Loan.findOneAndUpdate(
+            {
+                _id: loan._id,
+                status: 'returned',
+                return_status: 'approved',
+                return_verified_by: adminId
+            },
+            {
+                $set: {
+                    status: loan.status,
+                    return_status: 'pending',
+                    return_verified_by: null,
+                    return_verified_at: null,
+                    updated_by: adminId
+                }
+            }
+        );
+
+        throw error;
+    }
+};
+
+// Reject Loan Return (Admin)
+exports.rejectLoanReturn = async (loanId, adminId, reason = '') => {
+    if (!loanId || !loanId.match(/^[0-9a-fA-F]{24}$/)) {
+        throw new AppError('ID peminjaman tidak valid', 400);
+    }
+
+    const loan = await Loan.findOneAndUpdate(
+        {
+            _id: loanId,
+            archived: false,
+            status: { $in: ['approved', 'borrowed'] },
+            return_status: 'pending'
+        },
+        {
+            $set: {
+                return_status: 'rejected',
+                return_verified_by: adminId,
+                return_verified_at: new Date(),
+                return_notes: reason,
+                updated_by: adminId
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+
+    if (!loan) {
+        throw new AppError(
+            'Pengajuan pengembalian tidak ditemukan atau sudah diproses',
+            400
+        );
+    }
+
+    return loan;
+};
