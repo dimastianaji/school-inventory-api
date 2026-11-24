@@ -36,8 +36,8 @@ const validateLogin = [
     body('password')
         .notEmpty()
         .withMessage('Password wajib diisi')
-        .withMessage('Password wajib diisi')
 ];
+
 
 const validateRequest = (req, res, next) => {
     const errors = validationResult(req);
