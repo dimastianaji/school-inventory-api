@@ -11,6 +11,7 @@ const categoryRoutes = require('./route/categoryRoutes');
 const itemRoutes = require('./route/itemRoutes');
 const loanRoutes = require('./route/loanRoutes');
 const externalActivityRoutes = require('./route/externalActivityRoutes');
+const activityLogRoutes = require('./route/activityLogRoutes');
 
 const app = express();
 
@@ -40,6 +41,7 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/loans', loanRoutes);
 app.use('/api/external', externalActivityRoutes);
+app.use('/api/activity-logs', activityLogRoutes);
 
 // Handle unknown routes
 app.use(notFound);
