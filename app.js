@@ -1,6 +1,7 @@
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
+const swaggerUi = require('swagger-ui-express');
 
 const logger = require('./middleware/logger');
 const notFound = require('./middleware/notFound');
@@ -12,6 +13,7 @@ const itemRoutes = require('./route/itemRoutes');
 const loanRoutes = require('./route/loanRoutes');
 const externalActivityRoutes = require('./route/externalActivityRoutes');
 const activityLogRoutes = require('./route/activityLogRoutes');
+const swaggerSpec = require('./config/swagger');
 
 const app = express();
 
@@ -22,6 +24,7 @@ app.use(cors());
 // Body parser
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Logger
 app.use(logger);
