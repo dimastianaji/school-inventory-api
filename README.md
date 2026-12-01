@@ -1,18 +1,16 @@
 # School Inventory API
 
-RESTful API untuk mengelola inventaris sekolah yang menyediakan fitur autentikasi dan otorisasi pengguna, manajemen kategori barang, manajemen inventaris, peminjaman dan pengembalian barang, pencatatan aktivitas, serta pencarian dan pengelolaan data inventaris.
+RESTful API untuk mendukung pengelolaan inventaris sekolah. Aplikasi menyediakan autentikasi dan otorisasi pengguna, manajemen kategori dan barang, peminjaman dan pengembalian barang, pencatatan aktivitas, serta integrasi aktivitas dari sistem eksternal.
 
-Aplikasi ini dikembangkan menggunakan Node.js, Express.js, dan MongoDB dengan Mongoose sebagai ODM. Sistem menerapkan autentikasi berbasis JSON Web Token (JWT), pembatasan akses berdasarkan peran pengguna, validasi input, serta dokumentasi API interaktif menggunakan Swagger UI.
+Aplikasi dikembangkan menggunakan Node.js, Express.js, dan MongoDB dengan Mongoose sebagai ODM. Sistem menggunakan JSON Web Token (JWT) untuk autentikasi, pembatasan akses berdasarkan role, validasi input, serta dokumentasi API interaktif melalui Swagger UI.
 
 ## Daftar Isi
 
 - [Fitur Utama](#fitur-utama)
-- [Teknologi yang Digunakan](#teknologi-yang-digunakan)
+- [Teknologi](#teknologi)
 - [Struktur Proyek](#struktur-proyek)
-- [Penjelasan Direktori dan File](#penjelasan-direktori-dan-file)
 - [Persyaratan Sistem](#persyaratan-sistem)
-- [Instalasi](#instalasi)
-- [Konfigurasi Environment Variable](#konfigurasi-environment-variable)
+- [Instalasi dan Konfigurasi](#instalasi-dan-konfigurasi)
 - [Menjalankan Aplikasi](#menjalankan-aplikasi)
 - [Dokumentasi API](#dokumentasi-api)
 - [Pengujian](#pengujian)
@@ -23,128 +21,98 @@ Aplikasi ini dikembangkan menggunakan Node.js, Express.js, dan MongoDB dengan Mo
 
 ### 1. Autentikasi dan Otorisasi
 
-- Registrasi pengguna baru.
-- Login menggunakan email dan password.
-- Autentikasi berbasis JSON Web Token (JWT).
-- Pembatasan akses endpoint berdasarkan autentikasi dan peran pengguna.
-- Pengelolaan hak akses berdasarkan role `admin` dan `user`.
-- Password disimpan menggunakan mekanisme hashing dengan bcryptjs.
-- Validasi input pada proses autentikasi.
+- Registrasi dan login pengguna menggunakan email dan password.
+- Autentikasi endpoint terproteksi menggunakan JWT.
+- Pembatasan hak akses berdasarkan role `admin` dan `user`.
+- Password di-hash menggunakan `bcryptjs`.
+- Validasi input pada proses registrasi dan login.
 
-### 2. Manajemen Category
+### 2. Manajemen Kategori
 
-- Membuat kategori barang baru.
-- Melihat daftar kategori.
-- Melihat detail kategori.
-- Memperbarui informasi kategori.
-- Mengarsipkan kategori.
-- Pengelolaan data berdasarkan status arsip.
+- Melihat daftar dan detail kategori.
+- Membuat dan memperbarui kategori.
+- Mengarsipkan kategori (soft archive).
+- Mencatat informasi pembuat dan pengubah data.
 
-### 3. Manajemen Item
+### 3. Manajemen Barang
 
-- Menambahkan barang inventaris baru.
-- Melihat daftar barang inventaris.
-- Melihat detail barang berdasarkan ID.
-- Memperbarui informasi barang.
-- Mengarsipkan barang.
+- Melihat daftar dan detail barang inventaris.
+- Membuat, memperbarui, dan mengarsipkan data barang.
 - Menghubungkan barang dengan kategori.
-- Mengelola informasi jumlah dan kondisi barang.
-- Melakukan pencarian berdasarkan kata kunci.
-- Melakukan filtering berdasarkan parameter yang didukung.
-- Mengurutkan data berdasarkan kolom yang didukung.
-- Menampilkan data menggunakan pagination.
-- Mencatat aktivitas perubahan data barang melalui Activity Log.
+- Menyimpan jumlah stok, kondisi, dan lokasi barang.
+- Mendukung pencarian, filter, pengurutan, dan pagination sesuai parameter yang tersedia pada endpoint.
+- Mencatat aktivitas perubahan data.
 
-### 4. Manajemen Loan
+Kondisi barang yang tersedia pada model adalah `good`, `damaged`, dan `under_maintenance`.
 
-Menyediakan fitur pengelolaan peminjaman barang inventaris dengan alur persetujuan.
+### 4. Peminjaman dan Pengembalian
 
-- Membuat permintaan peminjaman barang.
-- Melihat daftar peminjaman.
-- Melihat detail peminjaman.
-- Menyetujui permintaan peminjaman.
-- Menolak permintaan peminjaman.
-- Mengelola status peminjaman.
-- Memperbarui jumlah stok barang ketika peminjaman disetujui.
-- Melakukan validasi ketersediaan stok sebelum persetujuan peminjaman.
+- Pengguna dapat mengajukan peminjaman barang.
+- Admin dapat melihat seluruh data peminjaman serta menyetujui atau menolak pengajuan.
+- Pengguna dapat mengajukan pengembalian barang.
+- Admin dapat melihat data pengembalian serta menyetujui atau menolak pengajuan pengembalian.
+- Proses persetujuan peminjaman memeriksa ketersediaan stok.
+- Stok barang diperbarui melalui proses persetujuan peminjaman dan pengembalian.
 
-Status peminjaman meliputi:
+Status peminjaman pada model `Loan` adalah:
 
 - `pending`
 - `approved`
 - `rejected`
+- `borrowed`
 - `returned`
+- `overdue`
 
-### 5. Manajemen Return
+Status proses pengembalian pada model `Loan` adalah:
 
-Menyediakan fitur pengelolaan pengembalian barang yang telah dipinjam.
+- `not_requested`
+- `pending`
+- `approved`
+- `rejected`
 
-- Mengelola proses pengembalian barang.
-- Memvalidasi data pengembalian.
-- Memperbarui jumlah stok setelah pengembalian diproses.
-- Mencatat informasi pengembalian.
-- Mencegah pemrosesan pengembalian yang tidak sesuai dengan status peminjaman.
+**Catatan implementasi:** endpoint pengembalian yang tersedia dikelola melalui data peminjaman (`Loan`) dan field pengembalian pada model tersebut. Model `Return.js` juga tersedia di direktori `model`, tetapi tidak digunakan oleh alur controller/service pengembalian yang diperiksa pada versi source ini.
 
-### 6. Activity Log
+### 5. Activity Log
 
-Mencatat aktivitas yang terjadi di dalam aplikasi melalui layanan Activity Log.
+Mencatat aktivitas sistem seperti registrasi, login, logout, pembuatan, pembaruan, penghapusan, persetujuan, penolakan, pengembalian, dan verifikasi. Daftar activity log dapat diakses oleh admin melalui endpoint yang tersedia.
 
-Aktivitas yang dicatat meliputi:
+### 6. Integrasi External API
 
-- Registrasi pengguna.
-- Login dan logout.
-- Pembuatan data.
-- Pembaruan data.
-- Penghapusan atau pengarsipan data.
-- Persetujuan peminjaman.
-- Penolakan peminjaman.
-- Pengembalian barang.
-- Verifikasi aktivitas melalui mekanisme yang tersedia.
+Menyediakan endpoint untuk menerima aktivitas dari sistem eksternal. Endpoint ini dilindungi menggunakan API Key melalui header `x-api-key`.
 
-Activity Log digunakan untuk membantu proses pemantauan dan penelusuran aktivitas pengguna di dalam sistem.
+### 7. Validasi dan Penanganan Error
 
-### 7. External API Integration
-
-Menyediakan endpoint eksternal untuk menerima aktivitas melalui mekanisme autentikasi API Key.
-
-- Melindungi endpoint eksternal menggunakan API Key.
-- Memvalidasi API Key sebelum memproses request.
-- Mendukung pencatatan aktivitas dari sumber eksternal sesuai implementasi aplikasi.
-
-### 8. Validasi dan Penanganan Error
-
-- Validasi input menggunakan `express-validator`.
-- Middleware untuk autentikasi dan otorisasi.
-- Middleware untuk mencatat HTTP request.
+- Validasi request menggunakan `express-validator`.
+- Middleware autentikasi dan otorisasi.
+- Logging request.
+- Penanganan route yang tidak ditemukan.
 - Penanganan error secara terpusat.
-- Penanganan endpoint yang tidak ditemukan.
-- Penggunaan custom error handler.
-- Penanganan operasi asynchronous menggunakan `catchAsync`.
+- Utilitas `AppError` dan `catchAsync`.
 
-### 9. Dokumentasi API
+### 8. Dokumentasi API
 
-Dokumentasi API interaktif menggunakan Swagger UI untuk melihat spesifikasi endpoint, metode HTTP, parameter, request body, autentikasi, dan respons API.
+Dokumentasi interaktif dibuat menggunakan Swagger UI dan OpenAPI. Dokumentasi mencakup kelompok endpoint, metode HTTP, parameter, request body, dan skema autentikasi yang didefinisikan pada route.
 
-## Teknologi yang Digunakan
+## Teknologi
 
 | Teknologi | Kegunaan |
 |---|---|
-| Node.js | Runtime JavaScript untuk menjalankan aplikasi server |
-| Express.js | Framework untuk membangun REST API |
-| MongoDB | Basis data NoSQL |
-| Mongoose | ODM untuk pemodelan dan interaksi dengan MongoDB |
-| JSON Web Token (JWT) | Autentikasi berbasis token |
-| bcryptjs | Hashing password |
-| dotenv | Pengelolaan environment variable |
-| express-validator | Validasi input request |
-| Helmet | Pengamanan HTTP response headers |
+| Node.js | Runtime JavaScript sisi server |
+| Express.js | Framework REST API |
+| MongoDB | Basis data dokumen |
+| Mongoose | ODM untuk MongoDB |
+| JSON Web Token | Autentikasi token |
+| bcryptjs | Hashing dan verifikasi password |
+| dotenv | Memuat environment variable |
+| express-validator | Validasi request |
+| Helmet | HTTP security headers |
 | CORS | Pengaturan Cross-Origin Resource Sharing |
 | Morgan | HTTP request logging |
-| swagger-jsdoc | Pembuatan spesifikasi OpenAPI dari dokumentasi kode |
-| swagger-ui-express | Penyajian dokumentasi API interaktif |
-| Jest | Framework pengujian otomatis |
+| swagger-jsdoc | Pembuatan spesifikasi OpenAPI dari anotasi kode |
+| swagger-ui-express | Penyajian Swagger UI |
+| Jest | Pengujian otomatis |
 | Supertest | Pengujian HTTP pada aplikasi Express |
-| Nodemon | Menjalankan ulang server secara otomatis selama pengembangan |
+| Nodemon | Restart server otomatis selama pengembangan |
 
 ## Struktur Proyek
 
@@ -154,44 +122,49 @@ school-inventory-api/
 │   ├── database.js
 │   └── swagger.js
 ├── controller/
+│   ├── activityLogController.js
 │   ├── authController.js
 │   ├── categoryController.js
+│   ├── externalActivityController.js
 │   ├── itemController.js
-│   ├── loanController.js
-│   ├── activityLogController.js
-│   └── externalActivityController.js
+│   └── loanController.js
 ├── middleware/
-│   ├── logger.js
-│   ├── notFound.js
+│   ├── apiKeyAuth.js
+│   ├── auth.js
 │   ├── errorHandler.js
-│   ├── protect.js
-│   ├── restrictTo.js
-│   └── ...
+│   ├── logger.js
+│   └── notFound.js
 ├── model/
-│   ├── User.js
+│   ├── ActivityLog.js
 │   ├── Category.js
 │   ├── Item.js
 │   ├── Loan.js
 │   ├── Return.js
-│   └── ActivityLog.js
-├── service/
-│   └── activityLogService.js
+│   └── User.js
 ├── route/
+│   ├── activityLogRoutes.js
 │   ├── authRoutes.js
 │   ├── categoryRoutes.js
+│   ├── externalActivityRoutes.js
 │   ├── itemRoutes.js
-│   ├── loanRoutes.js
-│   ├── activityLogRoutes.js
-│   └── externalActivityRoutes.js
-├── validator/
-│   ├── authValidator.js
-│   ├── categoryValidator.js
-│   ├── itemValidator.js
-│   ├── loanValidator.js
-│   └── activityLogValidator.js
+│   └── loanRoutes.js
+├── service/
+│   ├── activityLogService.js
+│   ├── itemService.js
+│   └── loanService.js
+├── test/
+│   ├── app.test.js
+│   ├── auth.test.js
+│   └── category.test.js
 ├── util/
 │   ├── AppError.js
 │   └── catchAsync.js
+├── validator/
+│   ├── activityLogValidator.js
+│   ├── authValidator.js
+│   ├── categoryValidator.js
+│   ├── itemValidator.js
+│   └── loanValidator.js
 ├── .env.example
 ├── .gitignore
 ├── app.js
@@ -201,199 +174,158 @@ school-inventory-api/
 └── README.md
 ```
 
-*Catatan: Struktur di atas merupakan gambaran direktori utama proyek. File pendukung lainnya dapat disesuaikan dengan struktur aktual repository.*
-
-### Penjelasan Direktori dan File
+### Penjelasan Direktori
 
 | Direktori/File | Deskripsi |
 |---|---|
-| `index.js` | Memuat konfigurasi environment, menghubungkan database, dan menjalankan server. |
-| `app.js` | Menginisialisasi Express, middleware, route, dan Swagger UI. |
-| `config/` | Menyimpan konfigurasi database dan dokumentasi API. |
-| `controller/` | Menangani logika aplikasi untuk setiap modul. |
-| `middleware/` | Menangani autentikasi, otorisasi, logging, dan error handling. |
-| `model/` | Mendefinisikan model data MongoDB menggunakan Mongoose. |
-| `service/` | Menyediakan layanan pendukung, termasuk pencatatan aktivitas. |
-| `route/` | Mendefinisikan endpoint API dan menghubungkannya dengan controller. |
-| `validator/` | Menangani validasi input request. |
-| `util/` | Menyediakan utilitas penanganan error dan fungsi asynchronous. |
-| `.env.example` | Menyediakan contoh konfigurasi environment variable. |
-| `.gitignore` | Menentukan file dan direktori yang tidak disertakan dalam Git. |
-| `package.json` | Menyimpan metadata proyek, scripts, dan dependensi. |
-| `package-lock.json` | Mengunci versi dependensi untuk instalasi yang konsisten. |
+| `index.js` | Memuat environment, menghubungkan database, dan menjalankan server. |
+| `app.js` | Menginisialisasi Express, middleware global, Swagger UI, dan route API. |
+| `config/` | Konfigurasi koneksi database dan Swagger. |
+| `controller/` | Menangani request dan response untuk setiap modul. |
+| `middleware/` | Autentikasi, API Key, logging, not found, dan error handling. |
+| `model/` | Schema dan model MongoDB menggunakan Mongoose. |
+| `route/` | Definisi endpoint dan middleware yang digunakan. |
+| `service/` | Layanan pendukung, termasuk proses peminjaman dan activity log. |
+| `validator/` | Aturan validasi request. |
+| `util/` | Utilitas error dan penanganan fungsi asynchronous. |
+| `test/` | Pengujian otomatis menggunakan Jest dan Supertest. |
 
 ## Persyaratan Sistem
 
-Sebelum menjalankan aplikasi, pastikan perangkat telah memiliki:
+- Node.js dan npm.
+- MongoDB lokal atau MongoDB Atlas.
+- Git untuk clone repository.
+- Postman (opsional) untuk pengujian API manual.
 
-- Node.js.
-- npm (Node Package Manager).
-- MongoDB lokal atau akun MongoDB Atlas.
-- Git.
-- Postman untuk pengujian API secara manual.
-
-## Instalasi
+## Instalasi dan Konfigurasi
 
 ### 1. Clone Repository
 
-Clone repository proyek dari GitHub:
-
 ```bash
 git clone https://github.com/dimastianaji/school-inventory-api.git
-```
-
-Masuk ke direktori proyek:
-
-```bash
 cd school-inventory-api
 ```
 
 ### 2. Instal Dependensi
 
-Jalankan perintah berikut di direktori utama proyek:
-
 ```bash
 npm install
 ```
 
-Perintah ini akan menginstal seluruh dependensi yang tercantum dalam `package.json`.
+### 3. Buat File Environment
 
-### 3. Konfigurasi Environment Variable
-
-Buat file `.env` pada direktori utama proyek.
-
-Salin konfigurasi dari `.env.example`, kemudian sesuaikan nilainya dengan konfigurasi database dan kebutuhan aplikasi.
-
-Contoh konfigurasi:
+Buat file `.env` pada direktori utama proyek dengan mengacu pada `.env.example`.
 
 ```env
 PORT=3000
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_long_random_secret
 JWT_EXPIRES_IN=7d
 EXTERNAL_API_KEY=your_external_api_key
 ```
 
-Ganti setiap placeholder dengan nilai konfigurasi yang sesuai.
-
-### Keterangan Environment Variable
+Sesuaikan setiap nilai dengan lingkungan yang digunakan.
 
 | Variabel | Fungsi |
 |---|---|
-| `PORT` | Menentukan port yang digunakan oleh server aplikasi. |
-| `MONGODB_URI` | Connection string untuk menghubungkan aplikasi ke MongoDB. |
-| `JWT_SECRET` | Secret untuk menandatangani dan memverifikasi token JWT. |
-| `JWT_EXPIRES_IN` | Mengatur masa berlaku token JWT. |
-| `EXTERNAL_API_KEY` | Kunci autentikasi untuk mengakses endpoint eksternal. |
+| `PORT` | Port server. Jika tidak diisi, aplikasi menggunakan port `3000`. |
+| `MONGO_URI` | Connection string untuk MongoDB. |
+| `JWT_SECRET` | Secret untuk menandatangani dan memverifikasi JWT. |
+| `JWT_EXPIRES_IN` | Masa berlaku JWT; contoh pada `.env.example` adalah `7d`. |
+| `EXTERNAL_API_KEY` | API Key untuk endpoint integrasi eksternal. |
 
-**Penting:** Sesuaikan nama variabel dengan file `.env.example` dan konfigurasi yang digunakan oleh aplikasi. Jangan memasukkan kredensial asli ke dalam dokumentasi atau mengunggah file `.env` ke repository GitHub.
+**Penting:** Nama variabel di atas mengikuti `.env.example` dan source code proyek. Jangan mengunggah file `.env` atau membagikan secret, API Key, dan kredensial database.
 
 ### 4. Pastikan Database Dapat Diakses
 
-Pastikan MongoDB lokal sedang berjalan atau koneksi MongoDB Atlas dapat diakses menggunakan connection string yang telah dikonfigurasi.
-
-Aplikasi akan mencoba menghubungkan database sebelum menjalankan server.
+Pastikan MongoDB lokal berjalan atau database MongoDB Atlas dapat diakses menggunakan connection string pada `MONGO_URI`.
 
 ## Menjalankan Aplikasi
 
-### Mode Pengembangan
-
-Jalankan aplikasi menggunakan Nodemon:
+Mode pengembangan:
 
 ```bash
 npm run dev
 ```
 
-Nodemon akan menjalankan ulang aplikasi ketika mendeteksi perubahan file yang dipantau.
-
-### Mode Normal
-
-Jalankan aplikasi menggunakan Node.js:
+Mode normal:
 
 ```bash
 npm start
 ```
 
-Secara default, server menggunakan port `3000` apabila variabel `PORT` tidak ditentukan.
+Aplikasi menghubungkan database sebelum menjalankan server. Secara default, server menggunakan port `3000`.
 
-Jika server berjalan dengan baik, aplikasi akan menampilkan informasi mengenai koneksi database dan status server melalui terminal.
+Root endpoint:
+
+```text
+http://localhost:3000/
+```
 
 ## Dokumentasi API
 
-Setelah aplikasi berhasil dijalankan, buka Swagger UI melalui browser:
+Setelah server berjalan, buka Swagger UI:
 
-**http://localhost:3000/api-docs**
+```text
+http://localhost:3000/api-docs
+```
 
-Swagger UI digunakan untuk melihat spesifikasi endpoint API dan mencoba request yang tersedia.
+Base URL API lokal:
 
-### Kelompok Endpoint API
+```text
+http://localhost:3000/api
+```
+
+### Kelompok Endpoint
 
 | Prefix | Fungsi |
 |---|---|
-| `/api/auth` | Registrasi dan autentikasi pengguna |
-| `/api/categories` | Pengelolaan kategori barang |
-| `/api/items` | Pengelolaan inventaris barang |
-| `/api/loans` | Pengelolaan peminjaman dan pengembalian barang |
-| `/api/activity-logs` | Pengelolaan dan pemantauan Activity Log |
-| `/api/external` | Integrasi aktivitas melalui endpoint eksternal |
+| `/api/auth` | Registrasi, login, dan autentikasi pengguna |
+| `/api/categories` | Pengelolaan kategori |
+| `/api/items` | Pengelolaan barang inventaris |
+| `/api/loans` | Peminjaman dan pengembalian barang |
+| `/api/external` | Penerimaan aktivitas dari sistem eksternal |
+| `/api/activity-logs` | Pemantauan activity log |
 
-### Autentikasi API
+Terdapat 30 endpoint yang didefinisikan pada enam kelompok route tersebut. Rincian metode, path, parameter, request body, dan respons dapat dilihat langsung melalui Swagger UI.
 
-Beberapa endpoint memerlukan autentikasi menggunakan JWT.
+### Autentikasi JWT
 
-Untuk mengakses endpoint yang dilindungi:
+Untuk endpoint yang memerlukan autentikasi:
 
-1. Lakukan login melalui endpoint autentikasi.
-2. Salin token JWT yang diperoleh dari respons login.
-3. Buka Swagger UI.
-4. Klik tombol **Authorize**.
-5. Masukkan token sesuai skema Bearer Authentication.
-6. Jalankan endpoint yang memerlukan autentikasi.
+1. Lakukan login melalui `POST /api/auth/login`.
+2. Ambil token JWT dari respons.
+3. Kirim token melalui header berikut:
 
-Endpoint eksternal yang menggunakan API Key harus menyertakan header autentikasi `x-api-key` dengan nilai yang sesuai konfigurasi aplikasi.
+```http
+Authorization: Bearer <JWT_TOKEN>
+```
 
-Detail metode HTTP, parameter, request body, respons, dan persyaratan autentikasi dapat dilihat melalui dokumentasi Swagger.
+4. Pada Swagger UI, gunakan tombol **Authorize** untuk memasukkan token sebelum mencoba endpoint terproteksi.
+
+### Autentikasi API Key
+
+Endpoint `POST /api/external/activity` memerlukan header:
+
+```http
+x-api-key: <EXTERNAL_API_KEY>
+```
+
+Nilainya harus sesuai dengan konfigurasi `EXTERNAL_API_KEY`.
 
 ## Pengujian
 
-Pengujian aplikasi dilakukan menggunakan dua pendekatan:
+Proyek menyediakan pengujian otomatis menggunakan Jest dan Supertest. Pengujian manual dapat dilakukan melalui Swagger UI atau Postman.
 
-1. Pengujian manual menggunakan Postman.
-2. Pengujian otomatis menggunakan Jest dan Supertest.
+### 1. Pengujian Otomatis
 
-### 1. Pengujian Manual dengan Postman
-
-Postman digunakan untuk mengirim request HTTP dan memeriksa respons dari endpoint API.
-
-Cakupan pengujian meliputi:
-
-- Registrasi dan login pengguna.
-- Autentikasi dan otorisasi.
-- Operasi CRUD Category.
-- Operasi CRUD Item.
-- Pengelolaan stok barang.
-- Proses peminjaman barang.
-- Persetujuan dan penolakan peminjaman.
-- Proses pengembalian barang.
-- Pencatatan Activity Log.
-- Validasi API Key.
-- Pencarian, filtering, sorting, dan pagination.
-- Validasi input dan penanganan error.
-- Pengujian akses berdasarkan peran pengguna.
-
-Bukti pengujian didokumentasikan melalui screenshot hasil request dan response menggunakan Postman.
-
-### 2. Pengujian Otomatis dengan Jest dan Supertest
-
-Jest digunakan sebagai framework untuk menjalankan test suite, sedangkan Supertest digunakan untuk mengirim request HTTP ke aplikasi Express selama pengujian.
-
-#### Menjalankan Seluruh Pengujian
+Jalankan seluruh test suite:
 
 ```bash
 npm test
 ```
 
-Perintah tersebut menjalankan script berikut dari `package.json`:
+Script tersebut menjalankan:
 
 ```bash
 jest --runInBand
@@ -401,91 +333,98 @@ jest --runInBand
 
 Opsi `--runInBand` menjalankan test suite secara berurutan dalam satu proses.
 
-Pengujian otomatis digunakan untuk memeriksa perilaku aplikasi berdasarkan skenario yang telah diimplementasikan, termasuk:
+File pengujian yang tersedia:
 
-- Request berhasil.
-- Input tidak valid.
-- Autentikasi gagal.
-- Otorisasi tidak sesuai.
-- Data tidak ditemukan.
-- Validasi request.
-- Respons error.
-- Perilaku endpoint sesuai ekspektasi.
+| File | Cakupan |
+|---|---|
+| `test/app.test.js` | Pengujian root endpoint aplikasi. |
+| `test/auth.test.js` | Registrasi, login, validasi, profil pengguna, dan pembatasan akses autentikasi/role. |
+| `test/category.test.js` | Daftar, detail, pembuatan, pembaruan, pengarsipan kategori, validasi, dan pembatasan role. |
+
+### 2. Konfigurasi Database untuk Test
+
+Test autentikasi dan kategori menggunakan environment variable `MONGO_TEST_URI`. Variabel ini belum dicantumkan pada `.env.example`.
+
+Sebelum menjalankan test yang membutuhkan database, siapkan `MONGO_TEST_URI` pada environment pengujian dan arahkan ke database khusus test. Jangan gunakan database produksi sebagai database pengujian.
+
+### 3. Pengujian Manual
+
+Pengujian manual melalui Swagger UI atau Postman dapat digunakan untuk memeriksa endpoint dan skenario yang belum tercakup oleh test otomatis, misalnya:
+
+- Operasi kategori dan barang.
+- Pencarian, filter, sorting, dan pagination barang.
+- Pengajuan dan persetujuan peminjaman.
+- Pengajuan dan verifikasi pengembalian.
+- Pembaruan stok.
+- Activity log.
+- Autentikasi API Key.
+- Validasi request dan respons error.
+
+Cakupan pengujian manual mengikuti skenario yang dijalankan oleh penguji.
 
 ## Keamanan
 
-Beberapa aspek keamanan yang diterapkan dalam aplikasi meliputi:
+Aspek keamanan yang diterapkan meliputi:
 
-- Pengelolaan password menggunakan hashing dengan bcryptjs.
-- Autentikasi berbasis JSON Web Token.
-- Otorisasi untuk membatasi akses pengguna berdasarkan role.
-- Validasi input menggunakan express-validator.
-- Penggunaan Helmet untuk HTTP security headers.
-- Pengaturan CORS.
-- Perlindungan endpoint eksternal menggunakan API Key.
-- Penanganan error secara terpusat.
-- Penggunaan environment variable untuk menyimpan konfigurasi sensitif.
-- Pengecualian file `.env` dan direktori `node_modules/` dari version control melalui `.gitignore`.
+- Hashing password menggunakan `bcryptjs`.
+- Autentikasi JWT.
+- Pembatasan akses berdasarkan role.
+- Validasi input menggunakan `express-validator`.
+- Helmet untuk HTTP security headers.
+- CORS.
+- API Key pada endpoint eksternal.
+- Error handling terpusat.
+- Environment variable untuk konfigurasi sensitif.
+- `.gitignore` untuk mengecualikan file environment dan direktori dependensi dari version control.
 
-### Praktik Keamanan yang Dianjurkan
+Praktik yang dianjurkan:
 
-- Jangan mengunggah file `.env` ke repository publik.
-- Jangan membagikan JWT secret, API Key, atau kredensial database.
 - Gunakan secret yang kuat dan berbeda untuk setiap lingkungan.
-- Jangan memasukkan token autentikasi atau kredensial asli ke screenshot dokumentasi.
-- Pastikan konfigurasi environment telah diatur sebelum menjalankan aplikasi.
+- Jangan commit file `.env`.
+- Jangan membagikan JWT, API Key, atau kredensial database.
+- Gunakan database terpisah untuk pengujian.
+- Hindari menampilkan token atau kredensial asli pada screenshot dokumentasi.
 
 ## Penanganan Masalah
 
-### 1. Koneksi MongoDB Gagal
+### Koneksi MongoDB Gagal
 
-Periksa hal-hal berikut:
+- Periksa nilai `MONGO_URI`.
+- Pastikan MongoDB lokal berjalan atau MongoDB Atlas dapat dijangkau.
+- Periksa kredensial dan izin akses database.
+- Pastikan koneksi jaringan tersedia.
 
-- Nilai connection string MongoDB sudah benar.
-- MongoDB lokal sedang berjalan atau MongoDB Atlas dapat diakses.
-- Kredensial database dan izin akses sudah sesuai.
-- Koneksi jaringan tersedia jika menggunakan database cloud.
+### Environment Variable Tidak Terbaca
 
-### 2. Environment Variable Tidak Terbaca
+- Pastikan file `.env` berada di root proyek.
+- Periksa ejaan nama variabel.
+- Pastikan nilai variabel sesuai dengan `.env.example`.
 
-Pastikan file `.env` berada di direktori utama proyek dan nama variabel ditulis dengan benar.
+### Server Tidak Berjalan
 
-Periksa juga apakah nilai variabel telah sesuai dengan kebutuhan implementasi aplikasi.
+- Jalankan `npm install`.
+- Periksa pesan error pada terminal.
+- Pastikan port yang digunakan tidak sedang ditempati proses lain.
 
-### 3. Server Tidak Berjalan
+### Pengujian Otomatis Gagal
 
-Pastikan seluruh dependensi sudah diinstal menggunakan:
+- Pastikan dependensi telah terpasang.
+- Siapkan `MONGO_TEST_URI` untuk test yang membutuhkan database.
+- Periksa pesan error Jest dan koneksi database test.
 
-```bash
-npm install
-```
+### Gagal Mengakses Endpoint
 
-Periksa pesan error yang muncul di terminal dan pastikan port yang digunakan tidak sedang ditempati proses lain.
-
-### 4. Pengujian Otomatis Gagal
-
-Jalankan kembali pengujian dan periksa pesan kegagalan yang ditampilkan oleh Jest.
-
-Pastikan konfigurasi environment, dependensi, mock, dan ekspektasi hasil pengujian sudah sesuai.
-
-### 5. Gagal Mengakses Endpoint API
-
-Periksa beberapa hal berikut:
-
-- Server sudah berjalan.
-- URL dan HTTP method sudah sesuai.
-- Request body sesuai format yang ditentukan.
-- Token JWT masih berlaku.
-- Hak akses pengguna sesuai dengan endpoint yang diakses.
-- API Key sudah sesuai apabila endpoint memerlukannya.
+- Pastikan server telah berjalan.
+- Periksa URL dan HTTP method.
+- Pastikan request body sesuai dengan validator.
+- Periksa token JWT dan role pengguna.
+- Sertakan `x-api-key` untuk endpoint eksternal.
 
 ## Penutup
 
-School Inventory API merupakan proyek pengembangan perangkat lunak yang menerapkan konsep REST API untuk mendukung pengelolaan inventaris sekolah, mulai dari manajemen kategori dan barang, proses peminjaman dan pengembalian, hingga pencatatan aktivitas pengguna.
+School Inventory API merupakan backend REST API untuk mendukung pengelolaan inventaris sekolah. Aplikasi menyediakan manajemen pengguna, kategori, barang, peminjaman dan pengembalian, pencatatan aktivitas, serta integrasi aktivitas eksternal.
 
-Proyek ini mengimplementasikan autentikasi dan otorisasi, pengelolaan basis data MongoDB, validasi input, penanganan error, dokumentasi API menggunakan Swagger, serta pengujian perangkat lunak menggunakan Jest dan Supertest.
-
-README ini disediakan sebagai panduan instalasi, konfigurasi, menjalankan aplikasi, mengakses dokumentasi API, dan melakukan pengujian.
+README ini menjadi panduan awal untuk instalasi, konfigurasi, menjalankan aplikasi, mengakses dokumentasi API, dan menjalankan pengujian. Detail teknis endpoint dapat diperiksa melalui Swagger UI dan source code pada repository.
 
 ---
 
